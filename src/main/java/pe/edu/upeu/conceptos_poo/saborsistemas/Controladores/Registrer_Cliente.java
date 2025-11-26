@@ -11,12 +11,11 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import pe.edu.upeu.conceptos_poo.saborsistemas.modelos.Perfil;
 import pe.edu.upeu.conceptos_poo.saborsistemas.modelos.Usuario;
 import pe.edu.upeu.conceptos_poo.saborsistemas.service.PerfilInterface;
-import pe.edu.upeu.conceptos_poo.saborsistemas.service.UsuarioInterface;
+import pe.edu.upeu.conceptos_poo.saborsistemas.service.IUsuarioService;
 
 import java.io.IOException;
 import java.util.regex.Pattern;
@@ -32,11 +31,9 @@ public class Registrer_Cliente {
     @FXML private Label messageLabel;
     @FXML private Button goToLoginButton;
 
-    @Autowired private UsuarioInterface usuarioInterface;
+    @Autowired private IUsuarioService usuarioInterface;
     @Autowired private ConfigurableApplicationContext applicationContext;
     @Autowired private PerfilInterface perfilInterface;
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     //Restriccion de correo
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$"); // Más robusto
@@ -116,7 +113,7 @@ public class Registrer_Cliente {
 
             Usuario nuevoUsuario = new Usuario();
             nuevoUsuario.setNombre_Usuario(email);
-            nuevoUsuario.setClave(passwordEncoder.encode(password));
+            nuevoUsuario.setClave(password);
             nuevoUsuario.setRol(ROL_CLIENTE);
             nuevoUsuario.setIdPerfil(perfilCliente);
 
@@ -143,9 +140,6 @@ public class Registrer_Cliente {
 
     }
 
-    /**
-     * Lógica interna para manejar el clic en el botón "Volver al Inicio".
-     */
     private void VolverInicio() {
         try {
             Stage stage = (Stage) backButton.getScene().getWindow();

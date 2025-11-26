@@ -9,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.stage.Stage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -16,148 +17,131 @@ import org.springframework.stereotype.Controller;
 import pe.edu.upeu.conceptos_poo.saborsistemas.components.StageManager;
 import pe.edu.upeu.conceptos_poo.saborsistemas.dto.SessionManager;
 import pe.edu.upeu.conceptos_poo.saborsistemas.modelos.Usuario;
-import pe.edu.upeu.conceptos_poo.saborsistemas.service.UsuarioInterface;
+import pe.edu.upeu.conceptos_poo.saborsistemas.service.IUsuarioService;
+import pe.edu.upeu.conceptos_poo.saborsistemas.utils.Constantes;
+import pe.edu.upeu.conceptos_poo.saborsistemas.utils.InterfaceManager;
 
 import java.io.IOException;
+import java.util.Properties;
 
 @Controller
 public class LoginController {
-    // --- Componentes FXML ---
-    // Estos fx:id deben coincidir con los de login.fxml
-    @FXML
-    private TextField emailField; // El FXML lo llama 'emailField', lo usaremos para 'nombre_user'
-
-    @FXML
-    private PasswordField passwordField;
-
-    @FXML
-    private Button loginButton;
-
-    @FXML
-    private Button registrarButton;
-
-    @FXML
-    private Label errorMessageLabel;
 
     // --- Servicios de Spring ---
-    @Autowired
-    private UsuarioInterface usuarioInterface;
+    @Autowired private IUsuarioService personalService;
+    @Autowired private ConfigurableApplicationContext applicationContext;
+    @Autowired private InterfaceManager interfaceManager;
 
-    @Autowired
-    private ConfigurableApplicationContext applicationContext;
+    @FXML private Label lblTituloLogin;
+    @FXML private Label lblCorreoLogin;
+    @FXML private Label lblPasswordLogin;
+    @FXML private TextField txtCorreoLogin;
+    @FXML private PasswordField txtPasswordLogin;
+    @FXML private Label lblCorreoVacioLogin;
+    @FXML private Label lblPasswordVacioLogin;
+    @FXML private Label lblErrorLogin;
+    @FXML private Button btnLogin;
+    @FXML private Label lblRegister;
+
+    @FXML private ImageView imgLogoLogin;
+
     @FXML
     public void initialize() {
-        // Asignamos las acciones a los botones
-        loginButton.setOnAction(e -> Entrar());
-        registrarButton.setOnAction(e -> Volver());
+
+        btnLogin.setOnAction(e -> entrarSistema());
+        lblRegister.setOnMouseClicked(e -> registrarUsuario());
+
+        actualizarInterfazLogin();
     }
 
-    @FXML
-    private void Volver() {
-        System.out.println("Botón 'Registrarse' presionado. Debes crear register.fxml");
-        try {
-            Stage stage = (Stage) registrarButton.getScene().getWindow();
-            FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/fxml/register.fxml"));
-            fxmlLoader.setControllerFactory(applicationContext::getBean);
-            Parent parent = fxmlLoader.load();
-            Scene scene = new Scene(parent);
-            stage.setScene(scene);
-        } catch (IOException e) {
-            e.printStackTrace();
-        } catch (NullPointerException e) {
-            e.printStackTrace();
-            System.err.println("Error al obtener la ventana para registro.");
-        }
-    }
-    private void loadScene(String fxmlPath) {
-        try {
-            FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource(fxmlPath));
-            fxmlLoader.setControllerFactory(applicationContext::getBean);
-            Parent parent = fxmlLoader.load();
-
-            Stage stage = StageManager.getPrimaryStage();
-
-            if (stage != null) {
-                Scene scene = new Scene(parent);
-                stage.setScene(scene); // Cambiamos la escena
-            } else {
-                System.err.println("Error: StageManager no tiene un Stage principal asignado.");
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-            System.err.println("Error al cargar el FXML: " + fxmlPath);
+    public void aplicarLogoTema() {
+        if (imgLogoLogin != null) {
+            interfaceManager.aplicarLogoTema(imgLogoLogin);
+        } else {
+            System.err.println("Advertencia: imgLogoLogin no está inyectado en LoginController.");
         }
     }
 
+    private void entrarSistema() {
 
-    @FXML
-    private void Entrar() {
-        String username = emailField.getText();
-        String password = passwordField.getText();
+        String user = txtCorreoLogin.getText().trim();
+        String pass = txtPasswordLogin.getText().trim();
 
-        if (username.isEmpty() || password.isEmpty()) {
-            errorMessageLabel.setText("El usuario y la contraseña no pueden estar vacíos.");
+        if (!validarCampos(user, pass)) {
+            return;
+        }
+        Usuario personal = personalService.loginUsuario(user, pass);
+
+        if (personal == null){
+            lblErrorLogin.setVisible(true);
             return;
         }
 
-        try {
-            Usuario usuario = usuarioInterface.loginUsuario(username, password);
+        System.out.println("Login exitoso para: " + personal.getNombre_Usuario());
 
-            if (usuario != null) {
-                errorMessageLabel.setText("¡Login exitoso! Bienvenido.");
+        SessionManager.getInstance().setUserId(personal.getIdUsuario());
+        SessionManager.getInstance().setUserName(personal.getNombre_Usuario());
+        SessionManager.getInstance().setUserPerfil(personal.getIdPerfil().getCorreo());
 
-                // *** NUEVO: Guardar en SessionManager ***
-                SessionManager sm = SessionManager.getInstance();
-                sm.setUserId(usuario.getIdUsuario());
-                sm.setUserName(usuario.getNombre_Usuario());
-                // Guarda el ROL directamente, o busca el nombre del Perfil si es necesario
-                sm.setUserPerfil(usuario.getRol());
-                // *** FIN NUEVO ***
-
-                if ("Administrador".equalsIgnoreCase(usuario.getRol())) {
-                    cargarEscenaAdmin("/fxml/admin_main.fxml", "Panel de Administrador");
-                } else if ("Cliente".equalsIgnoreCase(usuario.getRol())) {
-                    errorMessageLabel.setText("Login de Cliente exitoso. Interfaz en construcción.");
-                    // cargarEscenaGenerica("/fxml/cliente_dashboard.fxml", "Panel de Cliente");
-                } else if ("Vendedor".equalsIgnoreCase(usuario.getRol())) {
-                    cargarEscenaAdmin("/fxml/main_venta.fxml", "Panel de Vendedor");
-                } else {
-                    // Rol desconocido, podrías mostrar un error o una interfaz genérica
-                    errorMessageLabel.setText("Rol de usuario no reconocido: " + usuario.getRol());
-                }
-
-
-            } else {
-                errorMessageLabel.setText("Usuario o contraseña incorrectos. Inténtelo de nuevo.");
-            }
-        } catch (Exception e) {
-            errorMessageLabel.setText("Error al conectar con la base de datos: " + e.getMessage());
-            e.printStackTrace();
-        }
+        cargarEscena(Constantes.fxml_main, "comiData");
     }
 
-    // ... (resto de la clase)
-    private void cargarEscenaAdmin(String fxmlPath, String title) {
+    private void cargarEscena(String fxmlPath, String title) {
         try {
             FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource(fxmlPath));
             fxmlLoader.setControllerFactory(applicationContext::getBean);
-            Parent root = fxmlLoader.load();
-            Stage stage = StageManager.getPrimaryStage();
-            stage.getIcons().add(new Image(getClass().getResource("/img/logo_sabor_sistemas.png").toExternalForm()));
-            if (stage == null) {
-                stage = (Stage) loginButton.getScene().getWindow();
-            }
+            Parent parent = fxmlLoader.load();
 
-            Scene scene = new Scene(root);
+            Stage stage = StageManager.getPrimaryStage();
+            Scene scene = new Scene(parent);
             stage.setScene(scene);
+            stage.getIcons().add(new Image(getClass().getResource(Constantes.ic_comidata).toExternalForm()));
             stage.setTitle(title);
-            stage.centerOnScreen(); // Centrar la ventana del admin
-            // stage.setMaximized(true); // Opcional: maximizarla
+            stage.centerOnScreen();
+            stage.setResizable(true);
+            stage.show();
 
         } catch (IOException e) {
-            errorMessageLabel.setText("Error fatal: No se pudo cargar la interfaz principal.");
             e.printStackTrace();
         }
     }
 
+    private boolean validarCampos(String user, String pass) {
+        lblCorreoVacioLogin.setVisible(false);
+        lblPasswordVacioLogin.setVisible(false);
+        lblErrorLogin.setVisible(false);
+
+        boolean valid = true;
+
+        if (user.isEmpty()) {
+            lblCorreoVacioLogin.setVisible(true);
+            valid = false;
+        }
+        if (pass.isEmpty()) {
+            lblPasswordVacioLogin.setVisible(true);
+            valid = false;
+        }
+        return valid;
+    }
+
+    private void registrarUsuario() {
+        System.out.println("Usuario registrado");
+    }
+
+    public void actualizarInterfazLogin() {
+        Properties properties = interfaceManager.getProperties();
+
+        lblTituloLogin.setText(properties.getProperty("login.label.titulo", "Iniciar Sesión"));
+        lblCorreoLogin.setText(properties.getProperty("login.label.correo", "Correo o usuario:"));
+        lblPasswordLogin.setText(properties.getProperty("login.label.clave", "Contraseña:"));
+        lblCorreoVacioLogin.setText(properties.getProperty("login.error.correo", "Campo necesario"));
+        lblPasswordVacioLogin.setText(properties.getProperty("login.error.clave", "Campo necesario"));
+        btnLogin.setText(properties.getProperty("login.button.entrar", "Entrar"));
+        lblRegister.setText(properties.getProperty("login.label.registro", "¿Aún no tienes cuenta? Regístrate"));
+        lblErrorLogin.setText(properties.getProperty("login.error.credenciales", "Credenciales incorrectas"));
+        txtCorreoLogin.setPromptText(properties.getProperty("login.placeholder.correo", "Ingrese su correo o usuario"));
+        txtPasswordLogin.setPromptText(properties.getProperty("login.placeholder.clave", "Ingrese su contraseña"));
+
+        aplicarLogoTema();
+    }
 }

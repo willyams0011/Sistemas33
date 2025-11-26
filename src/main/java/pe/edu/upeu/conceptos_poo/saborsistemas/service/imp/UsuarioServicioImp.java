@@ -7,11 +7,11 @@ import org.springframework.stereotype.Service;
 import pe.edu.upeu.conceptos_poo.saborsistemas.modelos.Usuario;
 import pe.edu.upeu.conceptos_poo.saborsistemas.repository.ICrudGenericoRepository;
 import pe.edu.upeu.conceptos_poo.saborsistemas.repository.IUsuarioRepository;
-import pe.edu.upeu.conceptos_poo.saborsistemas.service.UsuarioInterface;
+import pe.edu.upeu.conceptos_poo.saborsistemas.service.IUsuarioService;
 
 @Service
 @RequiredArgsConstructor
-public class UsuarioServicioImp extends CRUD_Generico_ServiceImp<Usuario, Long> implements UsuarioInterface {
+public class UsuarioServicioImp extends CRUD_Generico_ServiceImp<Usuario, Long> implements IUsuarioService {
 
     private final IUsuarioRepository UsuaarioRepository;
 
@@ -23,15 +23,14 @@ public class UsuarioServicioImp extends CRUD_Generico_ServiceImp<Usuario, Long> 
     }
     @Override
     public Usuario loginUsuario(String user, String clave) {
-        // 1. Buscar al usuario solo por su nombre de usuario
-        Usuario usuario = UsuaarioRepository.findByNombre_Usuario(user);
 
-        // 2. Verificar si el usuario existe Y si la contraseña coincide (usando el encriptador)
+
+        Usuario usuario = UsuaarioRepository.loginUsuario(user,clave);
+
         if (usuario != null) {
             return usuario;
         }
 
-        // 3. Si no existe o la contraseña no coincide, retornar null
         return null;
     }
 

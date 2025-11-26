@@ -8,11 +8,11 @@ public class DataInitializer {
     // 1. Inyección de dependencia por constructor (usando la interfaz, y es final)
     private final ProductoInterface productoInterface;
     private final CategoriaInterface categoriaInterface;
-    private final UsuarioInterface usuarioInterface;
+    private final IUsuarioService usuarioInterface;
     private final PerfilInterface perfilInterface;
     private final UnidadMedidaInterface unidadMedidaInterface;
 
-    public DataInitializer(final ProductoInterface productoInterface, CategoriaInterface categoriaInterface, UsuarioInterface usuarioInterface, PerfilInterface perfilInterface, UnidadMedidaInterface unidadMedidaInterface) {
+    public DataInitializer(final ProductoInterface productoInterface, CategoriaInterface categoriaInterface, IUsuarioService usuarioInterface, PerfilInterface perfilInterface, UnidadMedidaInterface unidadMedidaInterface) {
         this.productoInterface = productoInterface;
         this.categoriaInterface = categoriaInterface;
         this.usuarioInterface = usuarioInterface;

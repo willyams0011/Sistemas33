@@ -13,7 +13,7 @@ import pe.edu.upeu.conceptos_poo.saborsistemas.dto.ComboBoxOption;
 import pe.edu.upeu.conceptos_poo.saborsistemas.modelos.Perfil;
 import pe.edu.upeu.conceptos_poo.saborsistemas.modelos.Usuario;
 import pe.edu.upeu.conceptos_poo.saborsistemas.service.PerfilInterface;
-import pe.edu.upeu.conceptos_poo.saborsistemas.service.UsuarioInterface;
+import pe.edu.upeu.conceptos_poo.saborsistemas.service.IUsuarioService;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,7 +32,7 @@ public class Adm_UsuariosController {
     @FXML private Label lblMensajeUsuario;
 
     @Autowired
-    private UsuarioInterface usuarioInterface;
+    private IUsuarioService usuarioInterface;
     @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired private PerfilInterface perfilInterface;

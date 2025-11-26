@@ -15,231 +15,202 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.stereotype.Controller;
 import pe.edu.upeu.conceptos_poo.saborsistemas.components.StageManager;
+import pe.edu.upeu.conceptos_poo.saborsistemas.dto.SessionManager;
+import pe.edu.upeu.conceptos_poo.saborsistemas.utils.Constantes;
+import pe.edu.upeu.conceptos_poo.saborsistemas.utils.InterfaceManager;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Properties;
 import java.util.prefs.Preferences;
 
 @Controller
 public class AdminMainController {
-    @Autowired
-    private ConfigurableApplicationContext applicationContext; // Contexto de Spring
+    @Autowired private ConfigurableApplicationContext applicationContext; // Contexto de Spring
+    @Autowired private InterfaceManager interfaceManager;
 
-    @FXML
-    private BorderPane bpAdminMain;
-    @FXML private MenuBar menuBarAdmin;
-    @FXML private TabPane tabPaneAdmin;
-    @FXML private Menu menuEstilo;
-    @FXML private Menu menuIdioma;
+    @FXML private BorderPane borderPaneMain;
+    @FXML private MenuBar menuBarMain;
+    @FXML private TabPane tabPaneMain;
 
-    // ComboBoxes para Estilo e Idioma
-    private ComboBox<String> comboBoxEstilos;
-    private ComboBox<String> comboBoxIdiomas;
-
-    // Preferencias para guardar la selección del usuario
-    Preferences userPrefs = Preferences.userRoot().node("pe/edu/upeu/saborsistemas/prefs");
+    private String userRole;
 
     @FXML
     public void initialize() {
-        configurarMenuEstilo();
-        configurarMenuIdioma();
-        abrirTabConFXML("/fxml/gestion_productos.fxml", "Gestionar Productos");
-        abrirTabConFXML("/fxml/gestion_usuarios.fxml", "Gestionar Usuarios");
-        abrirTabConFXML("/fxml/main_venta.fxml", "Gestionar Ventas");
-        abrirTabConFXML("/fxml/gestion_productos.fxml", "Gestionar Productos");
-        abrirTabConFXML("/fxml/main_reporte.fxml", "Reporte ventas");
+
+        this.userRole = SessionManager.getInstance().getUserPerfil();
+        if (this.userRole == null || this.userRole.isEmpty()) {
+            // Fallback: si por alguna razón no se establece, asumimos el rol principal
+            this.userRole = Constantes.ROL_ADMINISTRADOR;
+        }
+
+        crearMenuBar();
+        actualizarInterfaz();
+        Platform.runLater(() -> {
+            interfaceManager.aplicarTema(borderPaneMain.getScene(),false);
+        });
+
+        // abrirTabConFXML(Constantes.fxml_producto, "Gestionar Productos");
+        // abrirTabConFXML("/fxml/main_reporte.fxml", "Reporte ventas");
     }
-
-
-
-
-
-    @FXML
-    private void abrirGestionUsuarios(ActionEvent event) {
-        abrirTabConFXML("/fxml/gestion_usuarios.fxml", "Gestionar Usuarios");
-    }
-
-    // *** NUEVO: Método para abrir la pestaña de ventas ***
-    @FXML
-    private void abrirGestionVentas(ActionEvent event) {
-        abrirTabConFXML("/fxml/main_venta.fxml", "Gestionar Ventas");
-    }
-    // *** FIN NUEVO ***
-
-
-    // ... (resto de la clase)
 
     // --- Configuración de Menús ---
+    private void crearMenuBar() {
+        menuBarMain.getMenus().clear();
 
-    private void configurarMenuEstilo() {
-        comboBoxEstilos = new ComboBox<>(
-                FXCollections.observableArrayList(
-                        "Estilo por Defecto", // Asume que tienes un styles.css base
-                        "Estilo Oscuro",     // Asume /css/estilo-oscuro.css
-                        "Estilo Azul",       // Asume /css/estilo-azul.css
-                        "Estilo Verde",      // Asume /css/estilo-verde.css
-                        "Estilo Rosado"      // Asume /css/estilo-rosado.css
-                )
-        );
-        comboBoxEstilos.setValue(userPrefs.get("appEstilo", "Estilo por Defecto")); // Cargar preferencia
-        comboBoxEstilos.setOnAction(e -> cambiarEstilo());
+        List<Constantes.MenuStruct> menus = obtenerMenusPorRol(userRole);
+        Properties currentProperties = interfaceManager.getProperties();
 
-        CustomMenuItem customItemEstilo = new CustomMenuItem(comboBoxEstilos);
-        customItemEstilo.setHideOnClick(false);
-        menuEstilo.getItems().add(customItemEstilo);
+        for (Constantes.MenuStruct menuStruct : menus) {
+
+            String menuName = currentProperties.getProperty(menuStruct.key, "Missing Menu Name");
+            Menu menu = new Menu(menuName);
+
+            if (menuStruct.items != null) {
+                for (Constantes.MenuItemStruct itemStruct : menuStruct.items) {
+                    crearMenuItemEstandar(menu, itemStruct, currentProperties);
+                }
+            } else if (menuStruct.key.equals("menu.nombre.ajustes")) {
+                crearMenuAjustes(menu);
+            }
+            menuBarMain.getMenus().add(menu);
+        }
     }
 
-    private void configurarMenuIdioma() {
-        comboBoxIdiomas = new ComboBox<>(
-                FXCollections.observableArrayList(
-                        "Español", // es
-                        "Inglés"   // en
-                        // Añadir más si tienes archivos properties
-                )
-        );
-        // Mapeo simple, puedes hacerlo más robusto
-        String langCode = userPrefs.get("appIdioma", "es");
-        comboBoxIdiomas.setValue(langCode.equals("es") ? "Español" : "Inglés");
-
-        comboBoxIdiomas.setOnAction(e -> cambiarIdioma());
-
-        CustomMenuItem customItemIdioma = new CustomMenuItem(comboBoxIdiomas);
-        customItemIdioma.setHideOnClick(false);
-        menuIdioma.getItems().add(customItemIdioma);
+    private List<Constantes.MenuStruct> obtenerMenusPorRol(String rol) {
+        switch (rol) {
+            case Constantes.ROL_VENDEDOR:
+                return Constantes.MENUS_VENDEDOR;
+            case Constantes.ROL_REPARTIDOR:
+                return Constantes.MENUS_REPARTIDOR;
+            case Constantes.ROL_ADMINISTRADOR:
+            default:
+                return Constantes.MENUS_ADMINISTRADOR;
+        }
     }
 
-    // --- Acciones de Menú ---
+    private void crearMenuItemEstandar(Menu parentMenu, Constantes.MenuItemStruct itemStruct, Properties properties) {
+        String itemName = properties.getProperty(itemStruct.key, "Missing Item Name");
+        MenuItem mi = new MenuItem(itemName);
 
-    @FXML
-    private void abrirGestionProductos(ActionEvent event) {
-        abrirTabConFXML("/fxml/gestion_productos.fxml", "Gestionar Productos");
+        mi.setOnAction(e -> manejarAccionMenu(itemStruct));
+        parentMenu.getItems().add(mi);
     }
 
+    private void crearMenuAjustes(Menu menuAjustes) {
+        Properties currentProperties = interfaceManager.getProperties();
 
+        Menu mIdioma = new Menu(currentProperties.getProperty("menu.nombre.idioma"));
+        for (String idioma: Constantes.miIdiomas){
+            MenuItem mi=new MenuItem(currentProperties.getProperty("idioma."+idioma));
+            mi.setOnAction(actionEvent -> cambiarIdioma(idioma));
+            mIdioma.getItems().add(mi);
+        }
+        menuAjustes.getItems().add(mIdioma);
 
-    @FXML
-    private void cerrarSesion(ActionEvent event) {
-        // Lógica para cerrar sesión: limpiar SessionManager, volver a login
+        Menu mTema = new Menu(currentProperties.getProperty("menu.nombre.tema"));
+        for (String tema: Constantes.miTemas){
+            MenuItem mi=new MenuItem(currentProperties.getProperty("tema."+tema));
+            mi.setOnAction(actionEvent -> cambiarTema(tema));
+            mTema.getItems().add(mi);
+        }
+        menuAjustes.getItems().add(mTema);
+    }
+
+    private void manejarAccionMenu(Constantes.MenuItemStruct itemStruct) {
+
+        switch (itemStruct.actionKey) {
+            case "CERRAR_SESION":
+                cerrarSesion();
+                break;
+            case "SALIR":
+                salirAplicacion();
+                break;
+//            case "GESTION_PRODUCTOS":
+//                break;
+//            case "DATOS_USUARIO":
+//                break;
+//            case "DATOS_NEGOCIO":
+//                break;
+//            case "MANUAL_USUARIO":
+//                break;
+//            case "ACERCA_DE":
+//                break;
+            default:
+                break;
+        }
+
+        // 2. Manejar apertura de Tabs (si tiene FXML Path)
+        if (itemStruct.fxmlPath != null) {
+            // Usamos la clave del item para obtener el título traducido de la pestaña
+            Properties currentProperties = interfaceManager.getProperties();
+            String tabTitle = currentProperties.getProperty(itemStruct.key, "Pestaña Sin Título");
+            abrirTabConFXML(itemStruct.fxmlPath, tabTitle);
+        }
+    }
+
+//Lógica de Interfaz ---------------------------------------------------------------------------------
+
+    private void cambiarTema(String tema) {
+        interfaceManager.guardarTema(tema);
+        // Aplicar el tema completo de la aplicación principal
+        interfaceManager.aplicarTema(borderPaneMain.getScene(), false);
+    }
+
+    private void cambiarIdioma(String idioma) {
+        interfaceManager.cambiarIdioma(idioma);
+        actualizarInterfaz();
+    }
+
+    private void actualizarInterfaz(){
+        crearMenuBar();
+    }
+
+    private void cerrarSesion() {
         System.out.println("Cerrando sesión...");
 
         try {
-            Stage stage = StageManager.getPrimaryStage(); // Obtener stage principal
-            if (stage == null) { // Fallback por si StageManager falla
-                stage = (Stage) bpAdminMain.getScene().getWindow();
+            Stage stage = StageManager.getPrimaryStage();
+            if (stage == null) {
+                stage = (Stage) borderPaneMain.getScene().getWindow();
             }
 
-            FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource("/fxml/login.fxml"));
+            FXMLLoader fxmlLoader = new FXMLLoader(getClass().getResource(Constantes.fxml_login));
             fxmlLoader.setControllerFactory(applicationContext::getBean);
             Parent loginRoot = fxmlLoader.load();
             Scene scene = new Scene(loginRoot);
+
+            LoginController loginController = fxmlLoader.getController();
+
+            interfaceManager.aplicarTema(scene, false); //true para usar otro fondo en el login
+
+            loginController.actualizarInterfazLogin();
+
             stage.setScene(scene);
-            stage.setTitle("SaborSistemas - Login"); // Restablecer título
-            // stage.centerOnScreen(); // Opcional: centrar ventana
+            stage.setTitle("comiData - Login");
+            stage.centerOnScreen();
+            stage.setResizable(false);
+            stage.show();
         } catch (IOException e) {
             e.printStackTrace();
             System.err.println("Error al volver a la pantalla de login.");
         }
     }
 
-    @FXML
-    private void salirAplicacion(ActionEvent event) {
+    private void salirAplicacion() {
         Platform.exit();
         System.exit(0);
     }
 
-    // --- Lógica Auxiliar ---
-
-    private void cambiarEstilo() {
-        String estiloSeleccionado = comboBoxEstilos.getValue();
-        if (estiloSeleccionado == null) return;
-
-        Scene escena = bpAdminMain.getScene();
-        if (escena == null) return; // La escena podría no estar lista aún
-
-        escena.getStylesheets().clear(); // Limpia estilos anteriores
-        String cssPath = null;
-
-        switch (estiloSeleccionado) {
-            case "Estilo Oscuro":
-                cssPath = "/css/estilo-oscuro.css"; // Asegúrate que estos archivos existan
-                break;
-            case "Estilo Azul":
-                cssPath = "/css/estilo-azul.css";
-                break;
-            case "Estilo Verde":
-                cssPath = "/css/estilo-verde.css";
-                break;
-            case "Estilo Rosado":
-                cssPath = "/css/estilo-rosado.css";
-                break;
-            default:
-                cssPath = "/css/styles.css"; // Asume un estilo base
-                break;
-        }
-
-        if (cssPath != null && getClass().getResource(cssPath) != null) {
-            escena.getStylesheets().add(getClass().getResource(cssPath).toExternalForm());
-            userPrefs.put("appEstilo", estiloSeleccionado); // Guardar preferencia
-            System.out.println("Estilo cambiado a: " + estiloSeleccionado);
-        } else if (cssPath != null) {
-            System.err.println("No se encontró el archivo CSS: " + cssPath);
-        } else {
-            System.out.println("Restableciendo a estilo por defecto.");
-            userPrefs.put("appEstilo", "Estilo por Defecto");
-        }
-    }
-
-
-    private void cambiarIdioma() {
-        String idiomaSeleccionado = comboBoxIdiomas.getValue();
-        if (idiomaSeleccionado == null) return;
-
-        String langCode = "es"; // Default
-        switch (idiomaSeleccionado) {
-            case "Español": langCode = "es"; break;
-            case "Inglés": langCode = "en"; break;
-            // Añadir más casos
-        }
-
-        userPrefs.put("appIdioma", langCode); // Guardar preferencia
-        System.out.println("Idioma cambiado a: " + langCode);
-
-        // --- Reiniciar UI para aplicar idioma ---
-        // Esto es lo más complejo. Una forma simple pero drástica es recargar todo.
-        // Una mejor solución (más avanzada) implicaría actualizar textos dinámicamente
-        // usando ResourceBundle y bindings, o reiniciar solo la escena actual.
-
-        // Ejemplo simple: Recargar la escena principal (requiere reiniciar el Stage)
-        mostrarAlertaReinicioIdioma();
-
-        // Opcional: Si tienes una forma de actualizar los textos sin reiniciar:
-        // actualizarTextosUI(langCode); // Necesitarías implementar este método
-    }
-
-    private void mostrarAlertaReinicioIdioma() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Cambio de Idioma");
-        alert.setHeaderText("Reinicia la aplicación");
-        alert.setContentText("El cambio de idioma requiere reiniciar la aplicación para tener efecto completo.");
-        alert.showAndWait();
-        // Aquí podrías cerrar y relanzar la app, pero es complejo.
-        // Por ahora, solo informamos al usuario.
-    }
-
-    /**
-     * Carga un archivo FXML en una nueva pestaña dentro del TabPane principal.
-     * Si ya existe una pestaña con el mismo título, la selecciona.
-     * @param fxmlPath Ruta al archivo FXML (ej. "/fxml/admin_gestionar_productos.fxml")
-     * @param tituloTab Título que tendrá la nueva pestaña.
-     */
     private void abrirTabConFXML(String fxmlPath, String tituloTab) {
         // Buscar si ya existe una pestaña con ese título
-        for (Tab tab : tabPaneAdmin.getTabs()) {
-            if (tab.getText().equals(tituloTab)) {
-                tabPaneAdmin.getSelectionModel().select(tab); // Seleccionar la existente
-                return; // Salir, no crear una nueva
-            }
-        }
-
+//        for (Tab tab : tabPaneMain.getTabs()) {
+//            if (tab.getText().equals(tituloTab)) {
+//                tabPaneMain.getSelectionModel().select(tab);
+//                return;
+//            }
+//        }
+        tabPaneMain.getTabs().clear();
         // Si no existe, crear la nueva pestaña
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
@@ -248,9 +219,10 @@ public class AdminMainController {
 
             Tab nuevaPestana = new Tab(tituloTab);
             nuevaPestana.setContent(root); // Añadir el contenido cargado
+            nuevaPestana.setClosable(false);
 
-            tabPaneAdmin.getTabs().add(nuevaPestana); // Añadir la nueva pestaña
-            tabPaneAdmin.getSelectionModel().select(nuevaPestana); // Seleccionarla
+            tabPaneMain.getTabs().add(nuevaPestana); // Añadir la nueva pestaña
+            tabPaneMain.getSelectionModel().select(nuevaPestana); // Seleccionarla
 
         } catch (IOException e) {
             e.printStackTrace();

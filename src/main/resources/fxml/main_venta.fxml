@@ -168,7 +168,7 @@
                         <Insets right="5.0" />
                      </GridPane.margin>
                   </TextField>
-                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#registrarVenta" style="-fx-font-size: 16px; -fx-background-color: #28a745; -fx-text-fill: white; -fx-background-radius: 5;" text="R. Venta" GridPane.columnIndex="4" GridPane.rowSpan="2147483647" />
+                  <Button maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#registrarVenta" style="-fx-font-size: 16px; -fx-background-color: #28a745; -fx-text-fill: white; -fx-background-radius: 5;" text="Vender" GridPane.columnIndex="4" GridPane.rowSpan="2147483647" />
                </children>
             </GridPane>
          </children>

@@ -21,15 +21,21 @@
                         <MenuItem fx:id="menuItemGestionarProductos" mnemonicParsing="false" onAction="#abrirGestionProductos" text="Gestionar Productos" />
                         <MenuItem fx:id="menuItemGestionarUsuarios" mnemonicParsing="false" onAction="#abrirGestionUsuarios" text="Gestionar Usuarios" />
                         <MenuItem fx:id="menuItemGestionarVentas" mnemonicParsing="false" onAction="#abrirGestionVentas" text="Gestionar Ventas" />
+                        <MenuItem fx:id="menuItemGestionarClientes" mnemonicParsing="false" onAction="#abrirGestionClientes" text="Gestionar Clientes" />
                     </items>
 
                 </Menu>
-
+                <Menu mnemonicParsing="false" text="Administracion">
+                    <items>
+                        <MenuItem mnemonicParsing="false" onAction="#resportesVentas" text="Reportes" />
+                    </items>
+                </Menu>
                 <Menu fx:id="menuEstilo" mnemonicParsing="false" text="Estilo">
                 </Menu>
 
                 <Menu fx:id="menuIdioma" mnemonicParsing="false" text="Idioma">
                 </Menu>
+
             </menus>
         </MenuBar>
     </top>
